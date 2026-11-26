@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# Tai lieu Cambridge co ban quyen, chi dung trong may
+Tài liệu/
+*.log
+.env.local
+.env.*.local
+# Cau hinh may ca nhan cua Claude Code
+.claude/settings.local.json

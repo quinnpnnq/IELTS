@@ -1,0 +1,10 @@
+{
+  "$comment": "Tài liệu trong máy được app mở trực tiếp. Thêm sách mới: thêm dòng vào books. Thêm file nghe: thêm mục vào audio (pattern bắt số test và số part).",
+  "books": {
+    "17": "Tài liệu/Cambridge 17 Bản Đẹp.pdf",
+    "18": "Tài liệu/Cambridge 18 - The IELTS Workshop/Cambridge 18.pdf"
+  },
+  "audio": [
+    { "book": 18, "dir": "Tài liệu/Cambridge 18 - The IELTS Workshop/AUDIO FILES", "pattern": "section\\s*(\\d)\\s*-?\\s*part\\s*(\\d)" }
+  ]
+}
