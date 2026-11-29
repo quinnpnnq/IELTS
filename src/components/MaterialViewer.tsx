@@ -1,4 +1,5 @@
-// Xem đề trong sách (PDF, mở đúng trang) + file nghe. Tài liệu lấy từ thư mục "Tài liệu" hoặc file đã tải lên.
+// Xem đề trong sách (PDF, mở đúng trang) + file nghe.
+// Tài liệu lấy từ: thư mục "Tài liệu" (bản chạy trong máy) → kho riêng trên mây (đã đăng nhập) → file nạp vào trình duyệt.
 import { useState } from "react";
 import { Headphones, Upload } from "lucide-react";
 import { PdfPage } from "./PdfPage";
@@ -6,6 +7,8 @@ import { LESSONS, lessonRef } from "../domain/lessons";
 import { pagesFor } from "../domain/pages";
 import { audioKey, bookKey, fileStore } from "../lib/files";
 import { resolveAudio, resolveBook, useResolved } from "../lib/materials";
+import { syncConfigured, useSync } from "../lib/sync";
+import { href } from "../lib/router";
 import { toast } from "../store/toast";
 
 type View = "question" | "script" | "key" | "sample";
@@ -17,13 +20,14 @@ export function MaterialViewer({ lessonId, audio, views = ["question"], initial 
   const pages = pagesFor(x.book, x.test, x.skill, x.part);
   const avail = views.filter(v => pages[v]);
   const [view, setView] = useState<View>(avail.includes(initial) ? initial : avail[0] ?? "question");
-  const [bookUrl, reloadBook] = useResolved(() => resolveBook(x.book), [x.book]);
+  const email = useSync(s => s.email); // đăng nhập / đăng xuất -> tìm lại tài liệu trên mây
+  const [book, reloadBook] = useResolved(() => resolveBook(x.book), [x.book, email]);
   const page = pages[view] ?? 1;
 
   return (
     <div className="flex flex-col gap-3">
       {audio && <AudioPlayer lessonId={lessonId} />}
-      {bookUrl === undefined ? <div className="muted">Đang mở sách…</div> : bookUrl ? (
+      {book === undefined ? <div className="muted">Đang mở sách…</div> : book ? (
         <>
           {avail.length > 1 && (
             <div className="flex flex-wrap items-center gap-2">
@@ -34,7 +38,7 @@ export function MaterialViewer({ lessonId, audio, views = ["question"], initial 
               ))}
             </div>
           )}
-          <PdfPage url={bookUrl} page={page} height={height} title={`${lessonRef(lessonId)} – ${VIEW_LABEL[view]} (Cam ${x.book}, trang ${page})`} />
+          <PdfPage source={book} page={page} height={height} title={`${lessonRef(lessonId)} – ${VIEW_LABEL[view]} (Cam ${x.book}, trang ${page})`} />
         </>
       ) : (
         <Missing label={`sách Cambridge ${x.book} (PDF)`} accept="application/pdf"
@@ -45,7 +49,8 @@ export function MaterialViewer({ lessonId, audio, views = ["question"], initial 
 }
 
 export function AudioPlayer({ lessonId }: { lessonId: string }) {
-  const [url, reload] = useResolved(() => resolveAudio(lessonId), [lessonId]);
+  const email = useSync(s => s.email);
+  const [url, reload] = useResolved(() => resolveAudio(lessonId), [lessonId, email]);
   const [rate, setRate] = useState(1);
   if (url === undefined) return <div className="muted">Đang tìm file nghe…</div>;
   if (!url) return <Missing label={`file nghe ${lessonRef(lessonId)}`} accept="audio/*"
@@ -65,10 +70,15 @@ export function AudioPlayer({ lessonId }: { lessonId: string }) {
 }
 
 function Missing({ label, accept, onPick }: { label: string; accept: string; onPick: (f: File) => void }) {
+  const email = useSync(s => s.email);
   return (
     <div className="flex flex-wrap items-center gap-3 p-4 rounded-[20px] border-2 border-dashed border-sage bg-mint/40">
-      <span>Chưa tìm thấy {label} trong thư mục <b>Tài liệu</b>.</span>
-      <label className="btn btn-primary btn-sm"><Upload size={15} />Chọn file
+      <span className="flex-1 min-w-[220px]">
+        Chưa tìm thấy {label}.{" "}
+        {syncConfigured && !email && <>Nếu đã đẩy tài liệu lên kho riêng, hãy <a href={href("settings")}>đăng nhập</a>.</>}
+        {syncConfigured && email && <>Kho riêng chưa có file này – xem trang <a href={href("library")}>Thư viện</a>.</>}
+      </span>
+      <label className="btn btn-sm"><Upload size={15} />Chọn file trên máy này
         <input type="file" accept={accept} hidden onChange={e => e.target.files?.[0] && onPick(e.target.files[0])} /></label>
     </div>
   );

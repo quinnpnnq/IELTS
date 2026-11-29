@@ -27,6 +27,14 @@ async function sb() {
   return client;
 }
 
+/** Dùng chung cho kho tài liệu (lib/cloudMaterials.ts) */
+export const supabaseClient = () => (syncConfigured ? sb() : Promise.resolve(null));
+export const currentUserId = () => userId;
+/** Chờ app biết đã đăng nhập hay chưa (tối đa 5 giây) trước khi tìm tài liệu trên mây */
+let markAuthReady: () => void = () => {};
+const authReadyP = new Promise<void>(r => { markAuthReady = r; });
+export const whenAuthReady = () => (syncConfigured ? Promise.race([authReadyP, new Promise<void>(r => setTimeout(r, 5000))]) : Promise.resolve());
+
 // ---------- trạng thái đồng bộ của máy này ----------
 interface Meta { userId: string | null; remoteAt: string | null; dirty: boolean }
 const META_KEY = "ielts_sync_meta";
@@ -90,6 +98,7 @@ async function write(c: SupabaseClient, uid: string, data: ProgressData, expectA
 }
 
 function onSession(session: Session | null) {
+  markAuthReady();
   if (!session) { userId = null; setSync({ status: "signed-out", email: null }); return; }
   userId = session.user.id;
   setSync({ email: session.user.email ?? null });

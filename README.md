@@ -68,3 +68,14 @@ Cách đồng bộ hoạt động (code ở [`src/lib/sync.ts`](src/lib/sync.ts)
 - Trước khi ghi, app kiểm tra `updated_at` để không ghi đè bản mà máy khác vừa sửa. Nếu cả hai máy cùng sửa thì gộp bằng [`src/domain/merge.ts`](src/domain/merge.ts): việc đã xong ở máy nào cũng giữ, thẻ từ lấy lần ôn mới nhất, mục đã xoá không bị khôi phục.
 
 Gói Free không tự sao lưu, nên vẫn vào **Cài đặt → Xuất dữ liệu** mỗi tuần.
+
+### Kho tài liệu riêng (cho bản web / điện thoại)
+
+`supabase/schema.sql` tạo thêm bucket **riêng tư** `materials`. Mỗi tài khoản chỉ đọc và ghi được thư mục `<user_id>/` của mình.
+
+- Đẩy tài liệu lên một lần: mở app bằng `start.bat` trên máy tính có thư mục `Tài liệu`, đăng nhập, vào **Thư viện**, bấm **Đẩy tài liệu trong máy lên kho**.
+- PDF lớn hơn 45 MB được tách thành nhiều phần ([`src/lib/cloudUpload.ts`](src/lib/cloudUpload.ts)), vì gói Free giới hạn 50 MB mỗi file. Ví dụ Cam 18 được tách thành trang 1–74 và 75–147. Số trang trong app vẫn tính theo cuốn gốc.
+- Trên bản web, app mở file bằng link ký tên có hạn 1 giờ ([`src/lib/cloudMaterials.ts`](src/lib/cloudMaterials.ts)).
+- Thứ tự app tìm tài liệu: thư mục `Tài liệu` trong máy, rồi kho trên mây, rồi file đã nạp vào trình duyệt.
+
+Sách Cambridge có bản quyền: chỉ để trong kho riêng tư cho chính bạn dùng, không đưa lên GitHub hay trang công khai.
